@@ -1,6 +1,7 @@
 import numpy as np
 import pytest
 
+from core.halation import apply_bloom
 from core.pipeline import FilmPipeline
 from tests.synthetic import synthetic_chart
 
@@ -31,6 +32,22 @@ def test_highlight_shadow_output_is_finite_and_ordered():
     output = FilmPipeline.from_stock("liminal_640t").render(image, seed=1)
     assert np.isfinite(output).all()
     assert output[:, 8:].mean() > output[:, :8].mean()
+
+
+def test_default_render_adds_independent_bloom_to_scanned_highlights():
+    image = synthetic_chart(48, 64)
+    pipeline = FilmPipeline.from_stock("liminal_640t")
+    default = pipeline.render(image, seed=2)
+    without_bloom = pipeline.render(image, stages={"bloom": False}, seed=2)
+    assert np.max(default - without_bloom) > 1e-4
+
+
+def test_bloom_knee_responds_to_positive_scan_highlights_below_one():
+    image = np.full((31, 31, 3), 0.2, dtype=np.float32)
+    image[15, 15] = 0.95
+    output = apply_bloom(image, intensity=0.45, radius=0.8)
+    assert output[15, 18, 0] > image[15, 18, 0]
+    assert output[15, 18, 0] > output[15, 5, 0]
 
 
 def test_print_and_scanner_stages_have_effect():

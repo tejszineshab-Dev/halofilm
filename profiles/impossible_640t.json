@@ -11,9 +11,9 @@
   },
   "inversion_strength": 1.0,
   "layers": [
-    {"name": "cyan-forming", "sensitivity_center_nm": 610, "sensitivity_width_nm": 70, "toe": -1.8, "gamma": 1.12, "shoulder": 2.1, "development": 0.92, "grain_size": 1.1, "grain_midpoint": 0.65, "grain_amplitude": 0.05},
-    {"name": "magenta-forming", "sensitivity_center_nm": 545, "sensitivity_width_nm": 75, "toe": -2.1, "gamma": 0.94, "shoulder": 2.4, "development": 1.08, "grain_size": 0.9, "grain_midpoint": 0.9, "grain_amplitude": 0.038},
-    {"name": "yellow-forming", "sensitivity_center_nm": 455, "sensitivity_width_nm": 67, "toe": -2.35, "gamma": 1.08, "shoulder": 1.9, "development": 1.04, "grain_size": 1.3, "grain_midpoint": 0.72, "grain_amplitude": 0.047}
+    {"name": "cyan-forming", "sensitivity_center_nm": 610, "sensitivity_width_nm": 70, "toe": -1.8, "gamma": 1.12, "shoulder": 2.1, "development": 0.92, "grain_size": 0.75, "grain_midpoint": 0.65, "grain_amplitude": 0.034},
+    {"name": "magenta-forming", "sensitivity_center_nm": 545, "sensitivity_width_nm": 75, "toe": -2.1, "gamma": 0.94, "shoulder": 2.4, "development": 1.08, "grain_size": 0.6, "grain_midpoint": 0.9, "grain_amplitude": 0.027},
+    {"name": "yellow-forming", "sensitivity_center_nm": 455, "sensitivity_width_nm": 67, "toe": -2.35, "gamma": 1.08, "shoulder": 1.9, "development": 1.04, "grain_size": 0.85, "grain_midpoint": 0.72, "grain_amplitude": 0.033}
   ],
   "layer_crossover": [[1.0, 0.12, 0.02], [0.08, 1.0, 0.1], [0.04, 0.14, 1.0]],
   "dye_density_matrix": [[0.12, 0.84, 0.96], [0.94, 0.12, 0.84], [0.82, 0.96, 0.12]],

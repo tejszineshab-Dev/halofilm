@@ -113,8 +113,8 @@ class FilmPipeline:
                 density = add_grain(
                     density,
                     self.profile,
-                    float(settings.get("grain_intensity", 1.0)),
-                    float(settings.get("grain_size", 1.0)),
+                    float(settings.get("grain_intensity", 0.5)),
+                    float(settings.get("grain_size", 0.75)),
                     seed,
                     tuple(settings.get("_tile_origin", (0, 0))),
                 )
@@ -147,8 +147,8 @@ class FilmPipeline:
         if enabled["bloom"]:
             result = apply_bloom(
                 result,
-                float(settings.get("bloom_intensity", 0.0)),
-                float(settings.get("bloom_radius", 1.0)),
+                float(settings.get("bloom_intensity", 0.45)),
+                float(settings.get("bloom_radius", 0.8)),
             )
         if enabled["print"]:
             paper = self.profile.get("paper", {})
