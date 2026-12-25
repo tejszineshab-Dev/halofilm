@@ -16,6 +16,7 @@ from .scanner import scan
 from .spectral_model import SpectralModel
 
 PROFILE_DIR = Path(__file__).resolve().parent.parent / "profiles"
+REFERENCE_TEMPERATURE = 3200.0
 DEFAULT_STAGES = {
     "camera": True,
     "film": True,
@@ -62,13 +63,7 @@ class FilmPipeline:
         if enabled["camera"]:
             result = apply_camera(result, settings)
         result *= 2.0 ** float(np.clip(settings.get("exposure_ev", 0.0), -10.0, 10.0))
-        temperature = float(np.clip(settings.get("temperature", 3200), 2000, 7500))
-        tint = float(settings.get("tint", 0.0))
-        warmth = (temperature - 3200.0) / 4300.0
-        result *= np.array(
-            [1.0 + warmth * 0.22, 1.0 - tint * 0.01, 1.0 - warmth * 0.22],
-            dtype=np.float32,
-        )
+        temperature = float(np.clip(settings.get("temperature", REFERENCE_TEMPERATURE), 2000, 7500))
         if "brightness" in settings:
             result *= 2.0 ** float(np.clip(settings["brightness"], -4.0, 4.0))
         if progress:
@@ -76,7 +71,7 @@ class FilmPipeline:
 
         if enabled["film"]:
             spectrum = self.spectral.reconstruct(result)
-            illuminant = self._illuminant(temperature)
+            illuminant = self._illuminant()
             inversion = 0.0
             if self.profile.get("name") == "Impossible 640T":
                 inversion = float(
@@ -113,8 +108,8 @@ class FilmPipeline:
                 density = add_grain(
                     density,
                     self.profile,
-                    float(settings.get("grain_intensity", 0.5)),
-                    float(settings.get("grain_size", 0.75)),
+                    float(settings.get("grain_intensity", 0.3)),
+                    float(settings.get("grain_size", 0.65)),
                     seed,
                     tuple(settings.get("_tile_origin", (0, 0))),
                 )
@@ -124,7 +119,7 @@ class FilmPipeline:
             if shadow_adjustment:
                 shadow_mask = np.exp(-np.maximum(layer_exposures.mean(axis=-1), 0.0))
                 result *= np.clip(1.0 - shadow_mask[..., None] * shadow_adjustment * 0.08, 0.5, 1.5)
-            result = np.maximum((result - 0.5) * float(settings.get("contrast", 1.0)) + 0.5, 0.0)
+            result = np.maximum((result - 0.5) * float(settings.get("contrast", 1.18)) + 0.5, 0.0)
             saturation = float(settings.get("saturation", 1.0))
             luma = np.einsum("...c,c->...", result, [0.2126, 0.7152, 0.0722])
             result = luma[..., None] + (result - luma[..., None]) * saturation
@@ -161,6 +156,18 @@ class FilmPipeline:
             result = apply_print(result, settings, paper)
         if enabled["scanner"]:
             result = scan(result, settings, self.profile.get("scanner", {}))
+        temperature_range = 4300.0 if temperature >= REFERENCE_TEMPERATURE else 1200.0
+        temperature_shift = (temperature - REFERENCE_TEMPERATURE) / temperature_range
+        temperature_stops = temperature_shift * 0.35
+        tint_stops = float(np.clip(settings.get("tint", 0.0), -2.0, 2.0)) * 0.15
+        result *= np.array(
+            [
+                2.0 ** (temperature_stops + tint_stops * 0.5),
+                2.0 ** -tint_stops,
+                2.0 ** (-temperature_stops + tint_stops * 0.5),
+            ],
+            dtype=np.float32,
+        )
         if progress:
             progress(1.0)
         if not np.isfinite(result).all():
@@ -235,10 +242,10 @@ class FilmPipeline:
             raise FloatingPointError("Tiled film pipeline produced NaN or infinite pixel values.")
         return output
 
-    def _illuminant(self, temperature: float) -> np.ndarray:
+    def _illuminant(self) -> np.ndarray:
         relative = np.linspace(0.0, 1.0, len(self.spectral.wavelengths), dtype=np.float32)
-        tungsten_bias = np.clip((5600.0 - temperature) / 3600.0, -0.5, 1.0)
-        curve = np.exp((relative - 0.5) * tungsten_bias * 1.2)
+        reference_bias = (5600.0 - REFERENCE_TEMPERATURE) / 3600.0
+        curve = np.exp((relative - 0.5) * reference_bias * 1.2)
         stock_tungsten = float(self.profile.get("tungsten_balance", 0.0))
         return (curve * np.exp((relative - 0.5) * stock_tungsten)).astype(np.float32)
 

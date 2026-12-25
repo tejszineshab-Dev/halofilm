@@ -50,6 +50,63 @@ def test_bloom_knee_responds_to_positive_scan_highlights_below_one():
     assert output[15, 18, 0] > output[15, 5, 0]
 
 
+def test_white_balance_temperature_has_a_visible_warm_to_cool_range():
+    image = np.full((32, 32, 3), 0.45, dtype=np.float32)
+    pipeline = FilmPipeline.from_stock("liminal_640t")
+    stages = {"camera": False, "grain": False, "halation": False, "bloom": False, "scanner": False}
+    ratios = []
+    for temperature in (2000, 3200, 7500):
+        output = pipeline.render(image, {"temperature": temperature}, stages=stages, seed=5)
+        means = output.mean(axis=(0, 1))
+        ratios.append(float(means[0] / means[2]))
+    assert ratios[0] < ratios[1] < ratios[2]
+    assert ratios[2] / ratios[0] > 2.0
+
+
+def test_tint_control_moves_between_green_and_magenta():
+    image = np.full((32, 32, 3), 0.45, dtype=np.float32)
+    pipeline = FilmPipeline.from_stock("liminal_640t")
+    stages = {"camera": False, "grain": False, "halation": False, "bloom": False, "scanner": False}
+    ratios = []
+    for tint in (-2.0, 0.0, 2.0):
+        output = pipeline.render(image, {"tint": tint}, stages=stages, seed=5)
+        red, green, blue = output.mean(axis=(0, 1))
+        ratios.append(float((red + blue) / (2.0 * green)))
+    assert ratios[0] < ratios[1] < ratios[2]
+    assert ratios[2] - ratios[0] > 0.5
+
+
+def test_default_contrast_is_stronger_than_neutral():
+    image = synthetic_chart(48, 64)
+    pipeline = FilmPipeline.from_stock("liminal_640t")
+    stages = {
+        "camera": False,
+        "grain": False,
+        "halation": False,
+        "bloom": False,
+        "scanner": False,
+    }
+    default = pipeline.render(image, stages=stages, seed=2)
+    neutral = pipeline.render(image, {"contrast": 1.0}, stages=stages, seed=2)
+    luma = np.array([0.2126, 0.7152, 0.0722], dtype=np.float32)
+    assert np.std(default @ luma) > np.std(neutral @ luma) * 1.1
+
+
+def test_impossible_stock_keeps_distinct_blue_green_and_red_responses():
+    image = np.array([[[1, 0, 0], [0, 1, 0], [0, 0, 1]]], dtype=np.float32)
+    output = FilmPipeline.from_stock("impossible_640t").render(
+        image,
+        {"temperature": 3200, "tint": 0, "contrast": 1.0, "grain_intensity": 0},
+        stages={"camera": False, "grain": False, "halation": False, "bloom": False, "scanner": False},
+        seed=3,
+    )[0]
+    red, green, blue = output
+    assert red[0] > red[1] > red[2]
+    assert green[1] > green[2] > green[0]
+    assert blue[2] > blue[1] > blue[0]
+    assert blue[2] > 0.5
+
+
 def test_print_and_scanner_stages_have_effect():
     image = synthetic_chart(20, 32)
     pipeline = FilmPipeline.from_stock("liminal_640t")

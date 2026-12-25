@@ -1,7 +1,7 @@
 {
   "name": "Impossible 640T",
   "description": "Hypothetical spectral-order reversal approximation; not a measured photographic material or proprietary implementation.",
-  "sensitivity": 0.58,
+  "sensitivity": 0.6,
   "tungsten_balance": 0.08,
   "spectral": {
     "lambda_min_nm": 380,
@@ -11,12 +11,12 @@
   },
   "inversion_strength": 1.0,
   "layers": [
-    {"name": "cyan-forming", "sensitivity_center_nm": 610, "sensitivity_width_nm": 70, "toe": -1.8, "gamma": 1.12, "shoulder": 2.1, "development": 0.92, "grain_size": 0.75, "grain_midpoint": 0.65, "grain_amplitude": 0.034},
+    {"name": "cyan-forming", "sensitivity_center_nm": 680, "sensitivity_width_nm": 70, "toe": -1.8, "gamma": 1.12, "shoulder": 2.1, "development": 0.92, "grain_size": 0.75, "grain_midpoint": 0.65, "grain_amplitude": 0.034},
     {"name": "magenta-forming", "sensitivity_center_nm": 545, "sensitivity_width_nm": 75, "toe": -2.1, "gamma": 0.94, "shoulder": 2.4, "development": 1.08, "grain_size": 0.6, "grain_midpoint": 0.9, "grain_amplitude": 0.027},
     {"name": "yellow-forming", "sensitivity_center_nm": 455, "sensitivity_width_nm": 67, "toe": -2.35, "gamma": 1.08, "shoulder": 1.9, "development": 1.04, "grain_size": 0.85, "grain_midpoint": 0.72, "grain_amplitude": 0.033}
   ],
   "layer_crossover": [[1.0, 0.12, 0.02], [0.08, 1.0, 0.1], [0.04, 0.14, 1.0]],
-  "dye_density_matrix": [[0.12, 0.84, 0.96], [0.94, 0.12, 0.84], [0.82, 0.96, 0.12]],
+  "dye_density_matrix": [[0.12, 0.62, 1.2], [0.65, 0.72, 0.35], [1.2, 0.7, 0.1]],
   "base_density_rgb": [0.09, 0.07, 0.08],
   "halation_threshold": 1.55,
   "halation_strength": 0.18,
