@@ -8,6 +8,15 @@ The built-in **Liminal 640T** and **Impossible 640T** profiles are configurable 
 
 before evaluating the emulsion-layer sensitivity curves. The default 100% setting therefore reverses the wavelength ordering inside spectral exposure calculations; it does not swap rendered RGB channels. RGB-to-spectrum conversion is inherently underdetermined, so HALOFILM uses broad, non-negative Gaussian spectral basis functions and does not claim to recover the original scene spectrum. Grain uses seeded, correlated density fields as a practical approximation and does not simulate billions of individual crystals.
 
+## Background references
+
+These public descriptions inform the independent model and stock concepts; HALOFILM does not use proprietary source code, assets, unpublished curves, or claim to reproduce the referenced implementation.
+
+- [AaronFilm product information](https://www.aanalog.co/products/)
+- [AaronFilm App Store listing](https://apps.apple.com/app/id6834455803)
+- [CineD: AaronFilm iPhone app simulates film physics](https://www.cined.com/aaronfilm-iphone-app-simulates-film-physics-down-to-the-silver-halide-crystal/)
+- [PetaPixel: film app and silver-halide crystals](https://petapixel.com/2026/12/15/this-film-loving-iphone-camera-app-simulates-14-7-billion-silver-halide-crystals/)
+
 ## Windows installation
 
 1. Install 64-bit Python 3.12 or newer and ensure the Python Launcher (`py`) is available.
@@ -50,8 +59,8 @@ python -m pip install -r requirements.txt
 python -m pytest -q
 ```
 
-The rendering API is `FilmPipeline.from_stock("impossible_640t").render(linear_rgb, settings, stages, seed=640)`. Input and output arrays use H×W×3 float32 linear-light RGB. See `core/pipeline.py` and the JSON profiles for the configurable model.
+The rendering API is `FilmPipeline.from_stock("impossible_640t").render(linear_rgb, settings, stages, seed=640)`. Full-resolution exports use `render_tiled` with effect-sized overlap and coordinate-stable grain so tile boundaries match a whole-frame render. Input and output arrays use H×W×3 float32 linear-light RGB. See `core/pipeline.py` and the JSON profiles for the configurable model.
 
 ## Current engineering limits
 
-RGB spectral upsampling is approximate and cannot infer metameric spectra uniquely. Full-resolution processing currently uses whole-frame arrays rather than tiled rendering; exceptionally large images can therefore require substantial memory. The UI provides a responsive reduced-resolution preview and performs full-size export on a worker thread. Camera/scanner profiles and paper response are deliberately modest approximations rather than calibrated hardware/material data.
+RGB spectral upsampling is approximate and cannot infer metameric spectra uniquely. Tiled export bounds intermediate processing arrays, but retains the source and final output in memory; exceptionally large images can still require substantial memory. The UI provides a responsive reduced-resolution preview and performs full-size export on a worker thread. Camera/scanner profiles and paper response are deliberately modest approximations rather than calibrated hardware/material data.

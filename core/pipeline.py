@@ -116,6 +116,7 @@ class FilmPipeline:
                     float(settings.get("grain_intensity", 1.0)),
                     float(settings.get("grain_size", 1.0)),
                     seed,
+                    tuple(settings.get("_tile_origin", (0, 0))),
                 )
             density *= float(settings.get("film_density", 1.0))
             result = negative_transmission(density, self.profile)
@@ -165,6 +166,74 @@ class FilmPipeline:
         if not np.isfinite(result).all():
             raise FloatingPointError("Film pipeline produced NaN or infinite pixel values.")
         return result.astype(np.float32)
+
+    def render_tiled(
+        self,
+        image,
+        settings=None,
+        stages=None,
+        seed=640,
+        tile_size=1024,
+        progress=None,
+    ):
+        """Render bounded working tiles with effect halos; retain one full output array."""
+        source = np.asarray(image, dtype=np.float32)
+        if source.ndim != 3 or source.shape[-1] != 3:
+            raise ValueError("Expected an HxWx3 linear RGB image.")
+        if not np.isfinite(source).all():
+            raise ValueError("Input image contains NaN or infinite values.")
+        if tile_size < 1:
+            raise ValueError("tile_size must be positive.")
+        height, width = source.shape[:2]
+        if max(height, width) <= tile_size:
+            return self.render(source, settings, stages, seed, progress)
+
+        settings = dict(settings or {})
+        halo = max(
+            32,
+            int(np.ceil(float(settings.get("halation_radius", 1.0)) * 32.0)),
+            int(np.ceil(float(settings.get("bloom_radius", 1.0)) * 20.0)),
+            int(np.ceil(float(settings.get("optical_diffusion", 0.0)) * 16.0)),
+            int(np.ceil(float(settings.get("grain_size", 1.0)) * 12.0)),
+        )
+        output = np.empty_like(source, dtype=np.float32)
+        tile_rows = (height + tile_size - 1) // tile_size
+        tile_columns = (width + tile_size - 1) // tile_size
+        tile_count = tile_rows * tile_columns
+        tile_number = 0
+
+        for y0 in range(0, height, tile_size):
+            y1 = min(height, y0 + tile_size)
+            for x0 in range(0, width, tile_size):
+                x1 = min(width, x0 + tile_size)
+                source_y0, source_y1 = max(0, y0 - halo), min(height, y1 + halo)
+                source_x0, source_x1 = max(0, x0 - halo), min(width, x1 + halo)
+                tile_settings = {
+                    **settings,
+                    "_tile_origin": (source_y0, source_x0),
+                    "_frame_shape": (height, width),
+                }
+
+                def tile_progress(value, current=tile_number):
+                    if progress:
+                        progress((current + value) / tile_count)
+
+                processed = self.render(
+                    source[source_y0:source_y1, source_x0:source_x1],
+                    tile_settings,
+                    stages,
+                    seed,
+                    tile_progress,
+                )
+                crop_y0, crop_x0 = y0 - source_y0, x0 - source_x0
+                output[y0:y1, x0:x1] = processed[
+                    crop_y0 : crop_y0 + (y1 - y0),
+                    crop_x0 : crop_x0 + (x1 - x0),
+                ]
+                tile_number += 1
+        if not np.isfinite(output).all():
+            raise FloatingPointError("Tiled film pipeline produced NaN or infinite pixel values.")
+        return output
 
     def _illuminant(self, temperature: float) -> np.ndarray:
         relative = np.linspace(0.0, 1.0, len(self.spectral.wavelengths), dtype=np.float32)

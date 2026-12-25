@@ -63,7 +63,9 @@ class RenderWorker(QThread):
                     raise InterruptedError("Render cancelled.")
                 self.progressChanged.emit(int(value * 100))
 
-            output = FilmPipeline.from_stock(self.profile).render(
+            pipeline = FilmPipeline.from_stock(self.profile)
+            renderer = pipeline.render_tiled if self.output_path else pipeline.render
+            output = renderer(
                 source, self.settings, self.stages, seed=self.seed, progress=report
             )
             if self.isInterruptionRequested():

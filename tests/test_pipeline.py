@@ -56,3 +56,18 @@ def test_rejects_non_rgb_and_nonfinite_data():
     bad[0, 0, 0] = np.nan
     with pytest.raises(ValueError):
         pipeline.render(bad)
+
+
+def test_tiled_render_matches_full_frame_at_effect_boundaries():
+    image = synthetic_chart(160, 190)
+    pipeline = FilmPipeline.from_stock("liminal_640t")
+    settings = {
+        "grain_intensity": 0.8,
+        "grain_size": 1.0,
+        "halation_radius": 1.0,
+        "vignetting": 0.2,
+        "chromatic_aberration": 0.1,
+    }
+    full = pipeline.render(image, settings, seed=17)
+    tiled = pipeline.render_tiled(image, settings, seed=17, tile_size=64)
+    np.testing.assert_allclose(tiled, full, atol=2e-5, rtol=2e-5)
