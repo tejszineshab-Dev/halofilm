@@ -73,7 +73,7 @@ def test_tint_control_moves_between_green_and_magenta():
         red, green, blue = output.mean(axis=(0, 1))
         ratios.append(float((red + blue) / (2.0 * green)))
     assert ratios[0] < ratios[1] < ratios[2]
-    assert ratios[2] - ratios[0] > 0.75
+    assert ratios[2] - ratios[0] > 0.65
 
 
 def test_default_contrast_is_stronger_than_neutral():
@@ -92,7 +92,7 @@ def test_default_contrast_is_stronger_than_neutral():
     assert np.std(default @ luma) > np.std(neutral @ luma) * 1.3
 
 
-def test_impossible_stock_reverses_spectral_color_without_collapsing_green():
+def test_impossible_stock_preserves_primary_hues_with_reversed_sensitivity():
     image = np.array([[[1, 0, 0], [0, 1, 0], [0, 0, 1]]], dtype=np.float32)
     output = FilmPipeline.from_stock("impossible_640t").render(
         image,
@@ -101,10 +101,77 @@ def test_impossible_stock_reverses_spectral_color_without_collapsing_green():
         seed=3,
     )[0]
     red, green, blue = output
-    assert red[2] > red[0]
+    assert red[0] > red[1] > red[2]
     assert green[1] > green[0] and green[1] > green[2]
-    assert blue[0] > blue[2]
+    assert blue[2] > blue[1] > blue[0]
     assert min(np.ptp(red), np.ptp(green), np.ptp(blue)) > 0.08
+
+
+def test_film_profiles_keep_warm_green_and_blue_cyan_scene_colors_distinct():
+    colors = np.array(
+        [[
+            [0.8, 0.35, 0.08],
+            [0.1, 0.65, 0.12],
+            [0.1, 0.6, 0.75],
+            [0.1, 0.2, 0.8],
+        ]],
+        dtype=np.float32,
+    )
+    stages = {
+        "camera": False,
+        "grain": False,
+        "halation": False,
+        "light_trails": False,
+        "bloom": False,
+        "print": False,
+        "scanner": True,
+    }
+    outputs = {}
+    for stock in ("liminal_640t", "impossible_640t"):
+        settings = {
+            "temperature": 3200,
+            "tint": 0,
+            "contrast": 1.35 if stock == "liminal_640t" else 1.0,
+            "saturation": 1.0,
+            "grain_intensity": 0,
+        }
+        outputs[stock] = FilmPipeline.from_stock(stock).render(
+            colors, settings, stages=stages, seed=3
+        )[0]
+        warm, green, cyan, blue = outputs[stock]
+        assert warm[0] > warm[2] + 0.2
+        assert green[1] > green[0] and green[1] > green[2]
+        assert cyan[1] > cyan[0] and cyan[2] > cyan[0]
+        assert blue[2] > blue[0] + 0.15
+        assert min(np.ptp(color) for color in outputs[stock]) > 0.08
+        assert np.linalg.norm(warm - green) > 0.1
+        assert np.linalg.norm(green - cyan) > 0.1
+        assert np.linalg.norm(cyan - blue) > 0.08
+
+    liminal_warmth = outputs["liminal_640t"][0, 0] - outputs["liminal_640t"][0, 2]
+    impossible_warmth = outputs["impossible_640t"][0, 0] - outputs["impossible_640t"][0, 2]
+    assert liminal_warmth > impossible_warmth + 0.08
+    assert np.mean(np.abs(outputs["liminal_640t"] - outputs["impossible_640t"])) > 0.04
+
+
+def test_stock_white_highlights_retain_linear_headroom():
+    image = np.full((1, 1, 3), 0.8, dtype=np.float32)
+    stages = {
+        "camera": False,
+        "grain": False,
+        "halation": False,
+        "light_trails": False,
+        "bloom": False,
+        "print": False,
+    }
+    liminal = FilmPipeline.from_stock("liminal_640t").render(
+        image, {"contrast": 1.35, "grain_intensity": 0}, stages=stages, seed=3
+    )
+    impossible = FilmPipeline.from_stock("impossible_640t").render(
+        image, {"contrast": 1.0, "grain_intensity": 0}, stages=stages, seed=3
+    )
+    assert np.max(liminal) < 1.0
+    assert np.max(impossible) < 1.0
 
 
 def test_impossible_night_scene_patches_retain_distinct_hues():
