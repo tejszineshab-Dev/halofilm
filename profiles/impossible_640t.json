@@ -18,8 +18,8 @@
   "layer_crossover": [[1.0, 0.12, 0.02], [0.08, 1.0, 0.1], [0.04, 0.14, 1.0]],
   "dye_density_matrix": [[0.12, 0.62, 1.2], [0.65, 0.72, 0.35], [1.2, 0.7, 0.1]],
   "base_density_rgb": [0.09, 0.07, 0.08],
-  "halation_threshold": 1.55,
-  "halation_strength": 0.18,
+  "halation_threshold": 0.42,
+  "halation_strength": 0.3,
   "paper": {"name": "Neutral paper", "contrast": 1.0, "paper_midpoint": 0.82, "color_matrix": [[1.0, 0.0, 0.0], [0.0, 1.01, 0.0], [0.0, 0.0, 1.0]]},
   "scanner": {"gamma": 1.0, "contrast": 1.02, "color_matrix": [[1.0, 0.01, 0.0], [0.0, 1.0, 0.0], [0.01, 0.0, 1.0]]}
 }

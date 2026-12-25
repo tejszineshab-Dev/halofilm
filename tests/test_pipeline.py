@@ -60,7 +60,7 @@ def test_white_balance_temperature_has_a_visible_warm_to_cool_range():
         means = output.mean(axis=(0, 1))
         ratios.append(float(means[0] / means[2]))
     assert ratios[0] < ratios[1] < ratios[2]
-    assert ratios[2] / ratios[0] > 2.0
+    assert ratios[2] / ratios[0] > 2.9
 
 
 def test_tint_control_moves_between_green_and_magenta():
@@ -73,7 +73,7 @@ def test_tint_control_moves_between_green_and_magenta():
         red, green, blue = output.mean(axis=(0, 1))
         ratios.append(float((red + blue) / (2.0 * green)))
     assert ratios[0] < ratios[1] < ratios[2]
-    assert ratios[2] - ratios[0] > 0.5
+    assert ratios[2] - ratios[0] > 0.75
 
 
 def test_default_contrast_is_stronger_than_neutral():
@@ -105,6 +105,51 @@ def test_impossible_stock_keeps_distinct_blue_green_and_red_responses():
     assert green[1] > green[2] > green[0]
     assert blue[2] > blue[1] > blue[0]
     assert blue[2] > 0.5
+
+
+def test_halation_intensity_radius_and_default_stage_affect_normal_highlights():
+    image = np.full((96, 96, 3), 0.45, dtype=np.float32)
+    image[42:54, 42:54] = 1.0
+    pipeline = FilmPipeline.from_stock("liminal_640t")
+    stages = {"camera": False, "grain": False, "bloom": False, "scanner": False}
+    settings = {"contrast": 1.0, "grain_intensity": 0, "bloom_intensity": 0}
+    base = pipeline.render(
+        image, {**settings, "halation_intensity": 0}, stages=stages, seed=3
+    )
+    default_radius = pipeline.render(
+        image, {**settings, "halation_intensity": 1, "halation_radius": 1},
+        stages=stages, seed=3,
+    )
+    stronger = pipeline.render(
+        image, {**settings, "halation_intensity": 2, "halation_radius": 1},
+        stages=stages, seed=3,
+    )
+    narrow = pipeline.render(
+        image, {**settings, "halation_intensity": 1, "halation_radius": 0.5},
+        stages=stages, seed=3,
+    )
+    wide = pipeline.render(
+        image, {**settings, "halation_intensity": 1, "halation_radius": 2},
+        stages=stages, seed=3,
+    )
+    default_delta = default_radius - base
+    assert default_delta.max() > 0.02
+    assert default_delta[48, 35].max() > 0.001
+    assert (stronger - base).max() > default_delta.max() * 1.9
+    assert (wide - base)[48, 35].max() > (narrow - base)[48, 35].max() * 2.0
+
+
+def test_liminal_scanner_reduces_purple_cast_on_neutral_input():
+    image = np.full((32, 32, 3), 0.4, dtype=np.float32)
+    output = FilmPipeline.from_stock("liminal_640t").render(
+        image,
+        {"temperature": 3200, "tint": 0, "contrast": 1.0, "grain_intensity": 0},
+        stages={"camera": False, "grain": False, "halation": False, "bloom": False},
+        seed=3,
+    )
+    red, green, blue = output.mean(axis=(0, 1))
+    assert blue < red
+    assert green > red * 0.94
 
 
 def test_print_and_scanner_stages_have_effect():

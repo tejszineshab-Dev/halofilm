@@ -158,8 +158,8 @@ class FilmPipeline:
             result = scan(result, settings, self.profile.get("scanner", {}))
         temperature_range = 4300.0 if temperature >= REFERENCE_TEMPERATURE else 1200.0
         temperature_shift = (temperature - REFERENCE_TEMPERATURE) / temperature_range
-        temperature_stops = temperature_shift * 0.35
-        tint_stops = float(np.clip(settings.get("tint", 0.0), -2.0, 2.0)) * 0.15
+        temperature_stops = temperature_shift * 0.45
+        tint_stops = float(np.clip(settings.get("tint", 0.0), -2.0, 2.0)) * 0.18
         result *= np.array(
             [
                 2.0 ** (temperature_stops + tint_stops * 0.5),
