@@ -107,6 +107,23 @@ def test_impossible_stock_keeps_distinct_blue_green_and_red_responses():
     assert blue[2] > 0.5
 
 
+def test_impossible_mixed_blue_violet_palette_renders_blue_dominant():
+    image = np.array(
+        [[[0.35, 0.08, 0.8], [0.5, 0.08, 0.65], [0.55, 0.4, 0.8]]],
+        dtype=np.float32,
+    )
+    output = FilmPipeline.from_stock("impossible_640t").render(
+        image,
+        {"temperature": 3200, "tint": 0, "contrast": 1.0, "grain_intensity": 0},
+        stages={"camera": False, "grain": False, "halation": False, "bloom": False, "scanner": False},
+        seed=3,
+    )[0]
+    blue_violet, violet, lavender = output
+    assert blue_violet[2] > blue_violet[1] + 0.04
+    assert violet[2] > violet[1] + 0.04
+    assert lavender[2] > lavender[1] + 0.04
+
+
 def test_halation_intensity_radius_and_default_stage_affect_normal_highlights():
     image = np.full((96, 96, 3), 0.45, dtype=np.float32)
     image[42:54, 42:54] = 1.0
