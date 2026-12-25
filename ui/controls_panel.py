@@ -29,8 +29,9 @@ CONTROL_GROUPS = [
         ("Film density", "film_density", 0.5, 1.6, 1, 0.05, 100, "Scales developed dye density."),
     ]),
     ("Optical Effects", [
-        ("Halation intensity", "halation_intensity", 0, 2, 1, 0.05, 100, "Film-exposure-driven internal light scatter."),
-        ("Halation radius", "halation_radius", 0.2, 3, 1, 0.05, 100, "Spatial scale of multiscale halation."),
+        ("Halation intensity", "halation_intensity", 0, 5, 1, 0.05, 100, "Strength of film-exposure-driven internal light scatter."),
+        ("Halation radius", "halation_radius", 0.1, 5, 1, 0.05, 100, "Spatial scale of multiscale film halation."),
+        ("Halation threshold", "halation_threshold", 0, 1.5, 0.42, 0.01, 100, "Per-layer exposure cutoff; lower values include weaker highlights for more aggressive halation."),
         ("Bloom / diffusion", "bloom_intensity", 0, 1, 0.45, 0.02, 100, "Independent soft highlight bloom."),
         ("Grain intensity", "grain_intensity", 0, 2, 0.18, 0.05, 100, "Layer-specific stochastic density variation."),
         ("Grain size", "grain_size", 0.4, 2, 0.5, 0.05, 100, "Spatial scale of correlated grain."),

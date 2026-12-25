@@ -194,6 +194,7 @@ class MainWindow(QMainWindow):
             "film_density": 1.0,
             "halation_intensity": 1.0,
             "halation_radius": 1.0,
+            "halation_threshold": float(profile.get("halation_threshold", 0.42)),
             "bloom_intensity": 0.45,
             "bloom_radius": 0.8,
             "grain_intensity": 0.18,

@@ -183,13 +183,25 @@ def test_impossible_halation_is_colored_spatial_and_independent_of_bloom():
     assert deltas[2.0][40, 35, 2] > deltas[1.0][40, 35, 2]
     assert deltas[1.0][40, 35, 2] > deltas[0.5][40, 35, 2]
 
+    threshold_deltas = {}
+    for threshold in (0.4, 0.22, 0.05):
+        rendered = pipeline.render(
+            image,
+            {**settings, "halation_threshold": threshold},
+            stages={**stages, "halation": True, "bloom": False},
+            seed=3,
+        )
+        threshold_deltas[threshold] = rendered - base
+    assert threshold_deltas[0.05][40, 35, 2] > threshold_deltas[0.22][40, 35, 2]
+    assert threshold_deltas[0.22][40, 35, 2] > threshold_deltas[0.4][40, 35, 2]
+
     stronger = pipeline.render(
         image,
-        {**settings, "halation_intensity": 1.5},
+        {**settings, "halation_intensity": 3.0},
         stages={**stages, "halation": True, "bloom": False},
         seed=3,
     )
-    assert (stronger - base)[40, 35, 2] > blue_halo[2] * 1.4
+    assert (stronger - base)[40, 35, 2] > blue_halo[2] * 2.9
 
 
 def test_impossible_mixed_blue_violet_palette_retains_chromatic_separation():

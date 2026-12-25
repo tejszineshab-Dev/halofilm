@@ -13,10 +13,14 @@ def apply_halation(
     intensity: float = 1.0,
     radius: float = 1.0,
     layer_rgb_weights: np.ndarray | None = None,
+    threshold: float | None = None,
 ) -> np.ndarray:
     if intensity <= 0:
         return image
-    threshold = float(profile.get("halation_threshold", 1.8))
+    threshold = max(
+        0.0,
+        float(profile.get("halation_threshold", 1.8) if threshold is None else threshold),
+    )
     layer_highlights = np.maximum(exposures - threshold, 0.0)
     if layer_rgb_weights is None:
         layer_rgb_weights = np.asarray(profile.get("halation_layer_rgb", np.eye(3)), dtype=np.float32)

@@ -138,6 +138,7 @@ class FilmPipeline:
                 float(settings.get("halation_intensity", 1.0)),
                 float(settings.get("halation_radius", 1.0)),
                 layer_rgb_weights,
+                threshold=settings.get("halation_threshold"),
             )
         if enabled["bloom"]:
             result = apply_bloom(
