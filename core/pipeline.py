@@ -108,8 +108,8 @@ class FilmPipeline:
                 density = add_grain(
                     density,
                     self.profile,
-                    float(settings.get("grain_intensity", 0.3)),
-                    float(settings.get("grain_size", 0.65)),
+                    float(settings.get("grain_intensity", 0.18)),
+                    float(settings.get("grain_size", 0.5)),
                     seed,
                     tuple(settings.get("_tile_origin", (0, 0))),
                 )
@@ -119,7 +119,7 @@ class FilmPipeline:
             if shadow_adjustment:
                 shadow_mask = np.exp(-np.maximum(layer_exposures.mean(axis=-1), 0.0))
                 result *= np.clip(1.0 - shadow_mask[..., None] * shadow_adjustment * 0.08, 0.5, 1.5)
-            result = np.maximum((result - 0.5) * float(settings.get("contrast", 1.18)) + 0.5, 0.0)
+            result = np.maximum((result - 0.5) * float(settings.get("contrast", 1.35)) + 0.5, 0.0)
             saturation = float(settings.get("saturation", 1.0))
             luma = np.einsum("...c,c->...", result, [0.2126, 0.7152, 0.0722])
             result = luma[..., None] + (result - luma[..., None]) * saturation

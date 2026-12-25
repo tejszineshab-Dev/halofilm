@@ -89,7 +89,7 @@ def test_default_contrast_is_stronger_than_neutral():
     default = pipeline.render(image, stages=stages, seed=2)
     neutral = pipeline.render(image, {"contrast": 1.0}, stages=stages, seed=2)
     luma = np.array([0.2126, 0.7152, 0.0722], dtype=np.float32)
-    assert np.std(default @ luma) > np.std(neutral @ luma) * 1.1
+    assert np.std(default @ luma) > np.std(neutral @ luma) * 1.3
 
 
 def test_impossible_stock_keeps_distinct_blue_green_and_red_responses():

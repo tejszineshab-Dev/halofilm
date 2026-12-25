@@ -36,6 +36,6 @@ def test_invalid_custom_preset_is_rejected(tmp_path):
 def test_default_preset_starts_with_stronger_contrast_and_less_grain():
     path = Path(__file__).resolve().parents[1] / "presets" / "default.json"
     settings = load_preset(path)["settings"]
-    assert settings["contrast"] > 1.0
-    assert settings["grain_intensity"] <= 0.3
-    assert settings["grain_size"] <= 0.65
+    assert settings["contrast"] > 1.3
+    assert settings["grain_intensity"] <= 0.18
+    assert settings["grain_size"] <= 0.5

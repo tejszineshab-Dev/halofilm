@@ -24,5 +24,5 @@ def test_default_grain_is_fine_and_subtle_for_both_stocks():
     density = np.full((96, 128, 3), 0.7, dtype=np.float32)
     for stock in ("liminal_640t", "impossible_640t"):
         profile = load_profile(stock)
-        grained = add_grain(density, profile, intensity=0.3, size=0.65, seed=10)
-        assert np.mean(np.abs(grained - density)) < 0.008
+        grained = add_grain(density, profile, intensity=0.18, size=0.5, seed=10)
+        assert np.mean(np.abs(grained - density)) < 0.0048
