@@ -31,7 +31,7 @@ The normal application workflow does not contact a network service. RAW support 
 - Choose **Open Image** or drop a supported photograph onto the preview. Supported raster formats include JPEG, PNG, HEIC/HEIF, TIFF, BMP, and WebP; RAW extensions include DNG, CR2/CR3, NEF, ARW, RAF, ORF, RW2, PEF, and other LibRaw formats.
 - Select Liminal 640T or Impossible 640T. The stock selector loads that stock's wavelength, layer, development, grain, dye, halation, paper, and scanner parameters.
 - Adjust controls in the right-hand panel. Preview renders are debounced and run on a worker thread at a reduced resolution; the grain seed stays fixed between updates. Drag the comparison divider to reveal original and processed views. Mouse wheel zooms; middle/right drag pans.
-- Enable or disable processing stages independently. Print simulation is optional. Choose a paper response in Print & Scanner.
+- Enable or disable processing stages independently. Optional (off by default) optical light trails create sparse directional streaks from isolated bright points, with separate threshold, strength, length, length variation, ray count, and angle controls. Print simulation is optional. Choose a paper response in Print & Scanner.
 - Use **Save Preset** and **Load Preset** for portable JSON presets. **Reset to Stock** restores the selected stock defaults.
 - **Export** processes the full image and writes JPEG, PNG, 16-bit TIFF, or 32-bit floating-point TIFF. Standard exports are sRGB-encoded and carry an sRGB ICC profile; float TIFF retains extended highlights. The source file is never overwritten.
 
@@ -39,13 +39,13 @@ Processed JPEG/HEIC/PNG images have already lost some camera/sensor information;
 
 ## Processing model
 
-`linear RGB -> smooth spectral upsampling -> illumination and three-layer spectral sensitivity -> exposure and toe/shoulder development -> dye-density crossover and grain -> positive transmission -> spatial halation / independent optical bloom -> optional paper -> scanner -> white balance / tint`
+`linear RGB -> smooth spectral upsampling -> illumination and three-layer spectral sensitivity -> exposure and toe/shoulder development -> dye-density crossover and grain -> positive transmission -> optional directional point-source trails / spatial halation / independent optical bloom -> optional paper -> scanner -> white balance / tint`
 
-Camera/lens optics are implemented separately and run before the emulsion. Halation is derived from above-threshold per-layer exposure, multiscale spatial scatter, and layer-to-color weights derived from the same wavelength-mapped sensitivity curves used for exposure. Bloom is a separate highlight-scatter stage. This is a useful, testable computational model, not a claim of chemical or proprietary equivalence.
+Camera/lens optics are implemented separately and run before the emulsion. Halation is derived from above-threshold per-layer exposure, multiscale spatial scatter, and layer-to-color weights derived from the same wavelength-mapped sensitivity curves used for exposure. Optical light trails are an independent optional stage: isolated high-contrast bright points emit thin directional rays, with deterministic per-source length variation. Bloom is a separate broad highlight-scatter stage. These are useful, testable computational models, not claims of chemical or proprietary equivalence.
 
 ## Architecture
 
-- `core/`: image loading and color transfer, spectral model, camera optics, emulsion/development, grain, halation, paper, scanner, presets, export, and end-to-end array renderer.
+- `core/`: image loading and color transfer, spectral model, camera optics, emulsion/development, grain, halation, optical light trails, paper, scanner, presets, export, and end-to-end array renderer.
 - `profiles/`: independent JSON film stock parameter sets.
 - `app/`: PySide6 application shell, theme, and background workers.
 - `ui/`: preview/comparison canvas, stock selector, parameter controls, and file dialogs.
@@ -60,7 +60,7 @@ python -m pip install -r requirements.txt
 python -m pytest -q
 ```
 
-The rendering API is `FilmPipeline.from_stock("impossible_640t").render(linear_rgb, settings, stages, seed=640)`. Full-resolution exports use `render_tiled` with effect-sized overlap and coordinate-stable grain so tile boundaries match a whole-frame render. Input and output arrays use H×W×3 float32 linear-light RGB. See `core/pipeline.py` and the JSON profiles for the configurable model.
+The rendering API is `FilmPipeline.from_stock("impossible_640t").render(linear_rgb, settings, stages, seed=640)`. Full-resolution exports use `render_tiled` with effect-sized overlap and coordinate-stable grain and light-trail variation so tile boundaries match a whole-frame render. Input and output arrays use H×W×3 float32 linear-light RGB. See `core/pipeline.py` and the JSON profiles for the configurable model.
 
 ## Current engineering limits
 

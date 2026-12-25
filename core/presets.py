@@ -7,7 +7,16 @@ import math
 from pathlib import Path
 
 ALLOWED_STOCKS = {"liminal_640t", "impossible_640t"}
-ALLOWED_STAGES = {"camera", "film", "grain", "halation", "bloom", "print", "scanner"}
+ALLOWED_STAGES = {
+    "camera",
+    "film",
+    "grain",
+    "halation",
+    "light_trails",
+    "bloom",
+    "print",
+    "scanner",
+}
 ALLOWED_PAPER_STOCKS = {"Kodak Endura inspired", "Neutral"}
 
 

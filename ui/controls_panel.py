@@ -36,6 +36,14 @@ CONTROL_GROUPS = [
         ("Grain intensity", "grain_intensity", 0, 2, 0.18, 0.05, 100, "Layer-specific stochastic density variation."),
         ("Grain size", "grain_size", 0.4, 2, 0.5, 0.05, 100, "Spatial scale of correlated grain."),
     ]),
+    ("Optical Light Trails", [
+        ("Trail threshold", "light_trails_threshold", 0, 2, 0.9, 0.05, 100, "Peak brightness cutoff; lower values pick up weaker point lights."),
+        ("Trail strength", "light_trails_strength", 0, 5, 1, 0.05, 100, "Brightness of directional streaks from selected light sources."),
+        ("Trail length (px)", "light_trails_length", 1, 240, 60, 1, 1, "Maximum streak length; individual sources may be shorter when variation is enabled."),
+        ("Length randomness", "light_trails_length_randomness", 0, 1, 0.25, 0.05, 100, "Seeded per-source variation from zero to the selected maximum length."),
+        ("Trail rays", "light_trails_rays", 2, 8, 4, 1, 1, "Number of directional streaks emitted by each selected source."),
+        ("Trail angle", "light_trails_angle", 0, 180, 45, 1, 1, "Rotation of the repeated ray pattern in degrees."),
+    ]),
     ("Camera & Lens", [
         ("Lens softness", "lens_softness", 0, 1, 0, 0.02, 100, "Subtle pre-emulsion optical blur."),
         ("Vignetting", "vignetting", 0, 0.8, 0.12, 0.02, 100, "Radial lens falloff before film exposure."),
@@ -60,6 +68,7 @@ STAGE_NAMES = [
     ("film", "Emulsion & development"),
     ("grain", "Grain formation"),
     ("halation", "Film halation"),
+    ("light_trails", "Optical light trails"),
     ("bloom", "Optical bloom"),
     ("print", "Photographic print"),
     ("scanner", "Scanner"),
@@ -84,7 +93,7 @@ class ControlsPanel(QWidget):
         stage_layout = QVBoxLayout(stage_group)
         for key, title in STAGE_NAMES:
             check = QCheckBox(title)
-            check.setChecked(key != "print")
+            check.setChecked(key not in {"print", "light_trails"})
             check.toggled.connect(self._emit_stages)
             self.stage_checks[key] = check
             stage_layout.addWidget(check)
@@ -179,7 +188,13 @@ class ControlsPanel(QWidget):
             if key not in self.sliders:
                 continue
             slider, spin = self.sliders[key]
-            scale = 1 if key == "temperature" or key == "spectral_response" else 100
+            scale = 1 if key in {
+                "temperature",
+                "spectral_response",
+                "light_trails_length",
+                "light_trails_rays",
+                "light_trails_angle",
+            } else 100
             slider.blockSignals(True)
             spin.blockSignals(True)
             slider.setValue(int(round(value * scale)))
@@ -187,10 +202,12 @@ class ControlsPanel(QWidget):
             self.values[key] = spin.value()
             slider.blockSignals(False)
             spin.blockSignals(False)
-        if stages:
+        if stages is not None:
             for key, value in stages.items():
                 if key in self.stage_checks:
                     self.stage_checks[key].setChecked(bool(value))
+            if "light_trails" not in stages:
+                self.stage_checks["light_trails"].setChecked(False)
 
     def reset_defaults(self, defaults: dict):
         self.set_values(defaults)

@@ -195,6 +195,12 @@ class MainWindow(QMainWindow):
             "halation_intensity": 1.0,
             "halation_radius": 1.0,
             "halation_threshold": float(profile.get("halation_threshold", 0.42)),
+            "light_trails_threshold": 0.9,
+            "light_trails_strength": 1.0,
+            "light_trails_length": 60,
+            "light_trails_length_randomness": 0.25,
+            "light_trails_rays": 4,
+            "light_trails_angle": 45,
             "bloom_intensity": 0.45,
             "bloom_radius": 0.8,
             "grain_intensity": 0.18,
@@ -216,7 +222,7 @@ class MainWindow(QMainWindow):
     def _default_stages():
         return {
             "camera": True, "film": True, "grain": True, "halation": True,
-            "bloom": True, "print": False, "scanner": True,
+            "light_trails": False, "bloom": True, "print": False, "scanner": True,
         }
 
     def _reset_to_stock(self):
