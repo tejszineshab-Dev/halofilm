@@ -69,7 +69,7 @@ def _load_raster(path: Path) -> tuple[np.ndarray, str | None, dict]:
                 image = ImageCms.profileToProfile(
                     image, source_profile, srgb_profile, outputMode="RGB"
                 )
-            except (OSError, ValueError):
+            except (OSError, TypeError, ValueError):
                 warning = "Embedded ICC profile could not be applied; interpreted as sRGB."
                 image = image.convert("RGB")
         else:
