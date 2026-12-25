@@ -1,0 +1,73 @@
+import numpy as np
+import pytest
+
+from core.pipeline import FilmPipeline
+from tests.synthetic import synthetic_chart
+
+
+def test_stocks_render_distinct_finite_results():
+    image = synthetic_chart()
+    liminal = FilmPipeline.from_stock("liminal_640t").render(image, seed=8)
+    impossible = FilmPipeline.from_stock("impossible_640t").render(image, seed=8)
+    assert liminal.dtype == np.float32
+    assert np.isfinite(liminal).all() and np.isfinite(impossible).all()
+    assert np.mean(np.abs(liminal - impossible)) > 1e-3
+
+
+def test_camera_and_film_stages_can_be_disabled_independently():
+    image = synthetic_chart(32, 48)
+    pipeline = FilmPipeline.from_stock("liminal_640t")
+    camera_off = pipeline.render(image, stages={"camera": False}, seed=2)
+    camera_on = pipeline.render(image, stages={"camera": True}, seed=2, settings={"vignetting": 0.8})
+    film_off = pipeline.render(image, stages={"film": False}, seed=2)
+    film_on = pipeline.render(image, stages={"film": True}, seed=2)
+    assert not np.allclose(camera_off, camera_on)
+    assert not np.allclose(film_off, film_on)
+
+
+def test_highlight_shadow_output_is_finite_and_ordered():
+    image = np.zeros((16, 16, 3), dtype=np.float32)
+    image[:, 8:] = 4.0
+    output = FilmPipeline.from_stock("liminal_640t").render(image, seed=1)
+    assert np.isfinite(output).all()
+    assert output[:, 8:].mean() > output[:, :8].mean()
+
+
+def test_print_and_scanner_stages_have_effect():
+    image = synthetic_chart(20, 32)
+    pipeline = FilmPipeline.from_stock("liminal_640t")
+    baseline = pipeline.render(image, stages={"print": False, "scanner": False}, seed=5)
+    printed = pipeline.render(image, stages={"print": True, "scanner": False}, seed=5)
+    scanned = pipeline.render(
+        image,
+        {"scanner_response": 1.2, "scanner_color": 0.5},
+        stages={"print": False, "scanner": True},
+        seed=5,
+    )
+    assert not np.allclose(baseline, printed)
+    assert not np.allclose(baseline, scanned)
+
+
+def test_rejects_non_rgb_and_nonfinite_data():
+    pipeline = FilmPipeline.from_stock("liminal_640t")
+    with pytest.raises(ValueError):
+        pipeline.render(np.zeros((4, 4), dtype=np.float32))
+    bad = np.zeros((4, 4, 3), dtype=np.float32)
+    bad[0, 0, 0] = np.nan
+    with pytest.raises(ValueError):
+        pipeline.render(bad)
+
+
+def test_tiled_render_matches_full_frame_at_effect_boundaries():
+    image = synthetic_chart(160, 190)
+    pipeline = FilmPipeline.from_stock("liminal_640t")
+    settings = {
+        "grain_intensity": 0.8,
+        "grain_size": 1.0,
+        "halation_radius": 1.0,
+        "vignetting": 0.2,
+        "chromatic_aberration": 0.1,
+    }
+    full = pipeline.render(image, settings, seed=17)
+    tiled = pipeline.render_tiled(image, settings, seed=17, tile_size=64)
+    np.testing.assert_allclose(tiled, full, atol=2e-5, rtol=2e-5)

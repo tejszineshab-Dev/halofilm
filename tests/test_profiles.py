@@ -1,0 +1,32 @@
+import json
+import pytest
+
+from core.pipeline import load_profile
+from core.presets import load_preset, save_preset
+
+
+def test_built_in_profiles_are_independent_spectral_stocks():
+    liminal = load_profile("liminal_640t")
+    impossible = load_profile("impossible_640t")
+    assert liminal["inversion_strength"] == 0.0
+    assert impossible["inversion_strength"] == 1.0
+    assert liminal["layers"] != impossible["layers"]
+    assert "not measured" in liminal["description"]
+
+
+def test_custom_preset_round_trip(tmp_path):
+    path = tmp_path / "mine.json"
+    preset = {"name": "Mine", "stock": "impossible_640t", "settings": {"grain_intensity": 0.4}, "stages": {"film": True}}
+    save_preset(path, preset)
+    assert load_preset(path) == preset
+    assert json.loads(path.read_text(encoding="utf-8"))["name"] == "Mine"
+
+
+def test_invalid_custom_preset_is_rejected(tmp_path):
+    path = tmp_path / "invalid.json"
+    path.write_text(
+        json.dumps({"stock": "../../bad", "settings": {}, "stages": {}}),
+        encoding="utf-8",
+    )
+    with pytest.raises(ValueError, match="unknown film stock"):
+        load_preset(path)
