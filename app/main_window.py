@@ -186,7 +186,7 @@ class MainWindow(QMainWindow):
             "brightness": 0.0,
             "temperature": 3200,
             "tint": 0.0,
-            "contrast": 1.35,
+            "contrast": 1.0 if profile["name"] == "Impossible 640T" else 1.35,
             "saturation": 1.0,
             "film_strength": 1.0,
             "highlight_rolloff": 1.0,

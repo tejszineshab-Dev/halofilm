@@ -92,7 +92,7 @@ def test_default_contrast_is_stronger_than_neutral():
     assert np.std(default @ luma) > np.std(neutral @ luma) * 1.3
 
 
-def test_impossible_stock_keeps_distinct_blue_green_and_red_responses():
+def test_impossible_stock_reverses_spectral_color_without_collapsing_green():
     image = np.array([[[1, 0, 0], [0, 1, 0], [0, 0, 1]]], dtype=np.float32)
     output = FilmPipeline.from_stock("impossible_640t").render(
         image,
@@ -101,13 +101,98 @@ def test_impossible_stock_keeps_distinct_blue_green_and_red_responses():
         seed=3,
     )[0]
     red, green, blue = output
-    assert red[0] > red[1] > red[2]
-    assert green[1] > green[2] > green[0]
-    assert blue[2] > blue[1] > blue[0]
-    assert blue[2] > 0.5
+    assert red[2] > red[0]
+    assert green[1] > green[0] and green[1] > green[2]
+    assert blue[0] > blue[2]
+    assert min(np.ptp(red), np.ptp(green), np.ptp(blue)) > 0.08
 
 
-def test_impossible_mixed_blue_violet_palette_renders_blue_dominant():
+def test_impossible_night_scene_patches_retain_distinct_hues():
+    colors = np.array(
+        [[
+            [0.25, 0.10, 0.06],
+            [0.55, 0.25, 0.08],
+            [0.08, 0.22, 0.55],
+            [0.04, 0.35, 0.15],
+            [0.10, 0.45, 1.0],
+        ]],
+        dtype=np.float32,
+    )
+    output = FilmPipeline.from_stock("impossible_640t").render(
+        colors,
+        {"temperature": 3200, "tint": 0, "contrast": 1.0, "grain_intensity": 0},
+        stages={
+            "camera": False,
+            "grain": False,
+            "halation": False,
+            "bloom": False,
+            "scanner": False,
+        },
+        seed=3,
+    )[0]
+    pairwise_distances = [
+        np.linalg.norm(output[left] - output[right])
+        for left in range(len(output))
+        for right in range(left + 1, len(output))
+    ]
+    assert min(np.ptp(color) for color in output) > 0.06
+    assert min(pairwise_distances) > 0.08
+
+
+def test_impossible_halation_is_colored_spatial_and_independent_of_bloom():
+    pipeline = FilmPipeline.from_stock("impossible_640t")
+    image = np.zeros((81, 121, 3), dtype=np.float32)
+    image[38:43, 28:33] = [0.2, 0.35, 1.0]
+    image[38:43, 78:83] = [0.2, 0.7, 0.8]
+    settings = {
+        "temperature": 3200,
+        "tint": 0,
+        "contrast": 1.0,
+        "grain_intensity": 0,
+        "halation_intensity": 1.0,
+        "halation_radius": 1.0,
+        "bloom_intensity": 0.45,
+        "bloom_radius": 0.8,
+    }
+    stages = {"camera": False, "grain": False, "scanner": False, "bloom": True}
+
+    without_stage = pipeline.render(image, settings, stages={**stages, "halation": False}, seed=3)
+    zero_intensity = pipeline.render(
+        image, {**settings, "halation_intensity": 0}, stages={**stages, "halation": True}, seed=3
+    )
+    np.testing.assert_array_equal(zero_intensity, without_stage)
+
+    base = pipeline.render(image, settings, stages={**stages, "halation": False, "bloom": False}, seed=3)
+    deltas = {}
+    for radius in (0.5, 1.0, 2.0):
+        rendered = pipeline.render(
+            image,
+            {**settings, "halation_radius": radius},
+            stages={**stages, "halation": True, "bloom": False},
+            seed=3,
+        )
+        deltas[radius] = rendered - base
+
+    near_source = deltas[1.0][40, 30]
+    blue_halo = deltas[1.0][40, 35]
+    cyan_halo = deltas[1.0][40, 85]
+    assert blue_halo[2] > blue_halo[1] > blue_halo[0]
+    assert cyan_halo[1] > cyan_halo[0] and cyan_halo[2] > cyan_halo[0]
+    assert blue_halo[2] > 1e-3
+    assert near_source[2] > blue_halo[2]
+    assert deltas[2.0][40, 35, 2] > deltas[1.0][40, 35, 2]
+    assert deltas[1.0][40, 35, 2] > deltas[0.5][40, 35, 2]
+
+    stronger = pipeline.render(
+        image,
+        {**settings, "halation_intensity": 1.5},
+        stages={**stages, "halation": True, "bloom": False},
+        seed=3,
+    )
+    assert (stronger - base)[40, 35, 2] > blue_halo[2] * 1.4
+
+
+def test_impossible_mixed_blue_violet_palette_retains_chromatic_separation():
     image = np.array(
         [[[0.35, 0.08, 0.8], [0.5, 0.08, 0.65], [0.55, 0.4, 0.8]]],
         dtype=np.float32,
@@ -119,9 +204,9 @@ def test_impossible_mixed_blue_violet_palette_renders_blue_dominant():
         seed=3,
     )[0]
     blue_violet, violet, lavender = output
-    assert blue_violet[2] > blue_violet[1] + 0.04
-    assert violet[2] > violet[1] + 0.04
-    assert lavender[2] > lavender[1] + 0.04
+    assert min(np.ptp(color) for color in output) > 0.06
+    assert np.linalg.norm(blue_violet - violet) > 0.04
+    assert np.linalg.norm(violet - lavender) > 0.04
 
 
 def test_halation_intensity_radius_and_default_stage_affect_normal_highlights():

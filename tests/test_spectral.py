@@ -12,6 +12,18 @@ def test_impossible_mapping_reverses_wavelength_order():
     assert np.all(np.diff(mapped) < 0)
 
 
+def test_impossible_layer_centers_align_to_reversed_rgb_spectral_bands():
+    profile = load_profile("impossible_640t")
+    model = SpectralModel(profile)
+    rgb_centers = np.array([610.0, 545.0, 455.0], dtype=np.float32)
+    expected_centers = model.lambda_min + model.lambda_max - rgb_centers
+    actual_centers = np.array(
+        [layer["sensitivity_center_nm"] for layer in profile["layers"]],
+        dtype=np.float32,
+    )
+    np.testing.assert_allclose(actual_centers, expected_centers)
+
+
 def test_liminal_keeps_normal_wavelength_order():
     model = SpectralModel(load_profile("liminal_640t"))
     mapped = model.wavelength_map(0.0)
