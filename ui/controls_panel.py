@@ -17,9 +17,9 @@ CONTROL_GROUPS = [
     ("Exposure & Color", [
         ("Exposure compensation", "exposure_ev", -4, 4, 0, 0.05, 100, "Exposure before film response, in stops."),
         ("Brightness", "brightness", -2, 2, 0, 0.05, 100, "Linear-light exposure adjustment, in stops."),
-        ("White balance", "temperature", 2000, 7500, 3200, 100, 1, "Illuminant color temperature in kelvin."),
+        ("White balance", "temperature", 2000, 7500, 3200, 100, 1, "White-balance color temperature applied to the scanned image."),
         ("Tint", "tint", -2, 2, 0, 0.05, 100, "Green-to-magenta balance adjustment."),
-        ("Contrast", "contrast", 0.5, 1.8, 1, 0.05, 100, "Positive-scan contrast after development."),
+        ("Contrast", "contrast", 0.5, 1.8, 1.35, 0.05, 100, "Positive-scan contrast after development."),
         ("Saturation", "saturation", 0, 1.8, 1, 0.05, 100, "Colorfulness of the scanned positive."),
     ]),
     ("Film Response", [
@@ -31,9 +31,9 @@ CONTROL_GROUPS = [
     ("Optical Effects", [
         ("Halation intensity", "halation_intensity", 0, 2, 1, 0.05, 100, "Film-exposure-driven internal light scatter."),
         ("Halation radius", "halation_radius", 0.2, 3, 1, 0.05, 100, "Spatial scale of multiscale halation."),
-        ("Bloom / diffusion", "bloom_intensity", 0, 1, 0, 0.02, 100, "Independent soft highlight bloom."),
-        ("Grain intensity", "grain_intensity", 0, 2, 0.65, 0.05, 100, "Layer-specific stochastic density variation."),
-        ("Grain size", "grain_size", 0.4, 2, 1, 0.05, 100, "Spatial scale of correlated grain."),
+        ("Bloom / diffusion", "bloom_intensity", 0, 1, 0.45, 0.02, 100, "Independent soft highlight bloom."),
+        ("Grain intensity", "grain_intensity", 0, 2, 0.18, 0.05, 100, "Layer-specific stochastic density variation."),
+        ("Grain size", "grain_size", 0.4, 2, 0.5, 0.05, 100, "Spatial scale of correlated grain."),
     ]),
     ("Camera & Lens", [
         ("Lens softness", "lens_softness", 0, 1, 0, 0.02, 100, "Subtle pre-emulsion optical blur."),

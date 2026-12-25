@@ -11,15 +11,15 @@
   },
   "inversion_strength": 0.0,
   "layers": [
-    {"name": "cyan-forming", "sensitivity_center_nm": 610, "sensitivity_width_nm": 78, "toe": -2.2, "gamma": 1.05, "shoulder": 2.4, "development": 1.0, "grain_size": 0.85, "grain_midpoint": 0.8, "grain_amplitude": 0.035},
-    {"name": "magenta-forming", "sensitivity_center_nm": 545, "sensitivity_width_nm": 64, "toe": -2.0, "gamma": 0.98, "shoulder": 2.2, "development": 0.96, "grain_size": 1.0, "grain_midpoint": 0.75, "grain_amplitude": 0.04},
-    {"name": "yellow-forming", "sensitivity_center_nm": 455, "sensitivity_width_nm": 58, "toe": -1.9, "gamma": 1.02, "shoulder": 2.0, "development": 0.92, "grain_size": 1.2, "grain_midpoint": 0.7, "grain_amplitude": 0.045}
+    {"name": "cyan-forming", "sensitivity_center_nm": 610, "sensitivity_width_nm": 78, "toe": -2.2, "gamma": 1.05, "shoulder": 2.4, "development": 1.0, "grain_size": 0.55, "grain_midpoint": 0.8, "grain_amplitude": 0.026},
+    {"name": "magenta-forming", "sensitivity_center_nm": 545, "sensitivity_width_nm": 64, "toe": -2.0, "gamma": 0.98, "shoulder": 2.2, "development": 0.96, "grain_size": 0.65, "grain_midpoint": 0.75, "grain_amplitude": 0.03},
+    {"name": "yellow-forming", "sensitivity_center_nm": 455, "sensitivity_width_nm": 58, "toe": -1.9, "gamma": 1.02, "shoulder": 2.0, "development": 0.92, "grain_size": 0.75, "grain_midpoint": 0.7, "grain_amplitude": 0.032}
   ],
   "layer_crossover": [[1.0, 0.04, 0.0], [0.03, 1.0, 0.04], [0.0, 0.05, 1.0]],
   "dye_density_matrix": [[0.08, 0.92, 0.88], [0.88, 0.08, 0.92], [0.92, 0.88, 0.08]],
   "base_density_rgb": [0.08, 0.07, 0.06],
-  "halation_threshold": 1.65,
-  "halation_strength": 0.24,
+  "halation_threshold": 0.42,
+  "halation_strength": 0.34,
   "paper": {"name": "Kodak Endura inspired", "contrast": 1.08, "paper_midpoint": 0.8, "color_matrix": [[1.02, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 0.98]]},
-  "scanner": {"gamma": 1.0, "contrast": 1.0, "color_matrix": [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]]}
+  "scanner": {"gamma": 1.0, "contrast": 1.0, "color_matrix": [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 0.97]]}
 }

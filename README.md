@@ -39,7 +39,7 @@ Processed JPEG/HEIC/PNG images have already lost some camera/sensor information;
 
 ## Processing model
 
-`linear RGB -> smooth spectral upsampling -> illumination and three-layer spectral sensitivity -> exposure and toe/shoulder development -> dye-density crossover -> positive scan -> grain / spatial halation -> optional paper -> scanner`
+`linear RGB -> smooth spectral upsampling -> illumination and three-layer spectral sensitivity -> exposure and toe/shoulder development -> dye-density crossover and grain -> positive transmission -> spatial halation / independent optical bloom -> optional paper -> scanner -> white balance / tint`
 
 Camera/lens optics are implemented separately and run before the emulsion. Halation is derived from above-threshold per-layer exposure, multiscale spatial scatter, and layer-to-color weights derived from the same wavelength-mapped sensitivity curves used for exposure. Bloom is a separate highlight-scatter stage. This is a useful, testable computational model, not a claim of chemical or proprietary equivalence.
 

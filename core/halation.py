@@ -34,6 +34,6 @@ def apply_halation(
 def apply_bloom(image: np.ndarray, intensity: float = 0.0, radius: float = 1.0) -> np.ndarray:
     if intensity <= 0:
         return image
-    highlights = np.maximum(np.max(image, axis=-1) - 1.0, 0.0)
+    highlights = np.maximum(np.max(image, axis=-1) - 0.9, 0.0)
     scatter = gaussian_filter(highlights, sigma=max(0.5, 5.0 * radius), mode="reflect")
     return np.maximum(image + scatter[..., None] * intensity, 0.0)
