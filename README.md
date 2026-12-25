@@ -20,8 +20,9 @@ These public descriptions inform the independent model and stock concepts; HALOF
 ## Windows installation
 
 1. Install 64-bit Python 3.12 or newer and ensure the Python Launcher (`py`) is available.
-2. Double-click `install.bat`. It creates a project-local `.venv` and installs the pinned-by-range dependencies. Internet is required only for this initial installation.
-3. Start the application with `run.bat`.
+2. [Download the latest HALOFILM release](https://github.com/tejszineshab-Dev/halofilm/releases) and extract its ZIP.
+3. Double-click `install.bat`. It creates a project-local `.venv` and installs the pinned-by-range dependencies. Internet is required only for this initial installation.
+4. Start the application with `run.bat`.
 
 The normal application workflow does not contact a network service. RAW support is provided by rawpy/LibRaw; HEIC/HEIF support by pillow-heif. A file that LibRaw cannot decode produces an explicit error.
 
