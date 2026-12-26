@@ -11,6 +11,7 @@ from .camera_model import apply_camera
 from .emulsion import develop_layers, negative_transmission
 from .grain import add_grain
 from .halation import apply_bloom, apply_halation
+from .light_trails import apply_light_trails
 from .print_simulation import apply_print
 from .scanner import scan
 from .spectral_model import SpectralModel
@@ -22,6 +23,7 @@ DEFAULT_STAGES = {
     "film": True,
     "grain": True,
     "halation": True,
+    "light_trails": False,
     "bloom": True,
     "print": False,
     "scanner": True,
@@ -130,6 +132,13 @@ class FilmPipeline:
             layer_exposures = np.repeat(result.mean(axis=-1, keepdims=True), 3, axis=-1)
             layer_rgb_weights = np.eye(3, dtype=np.float32)
 
+        if enabled["light_trails"]:
+            result = apply_light_trails(
+                result,
+                settings,
+                seed,
+                tuple(settings.get("_tile_origin", (0, 0))),
+            )
         if enabled["halation"]:
             result = apply_halation(
                 result,
@@ -138,6 +147,7 @@ class FilmPipeline:
                 float(settings.get("halation_intensity", 1.0)),
                 float(settings.get("halation_radius", 1.0)),
                 layer_rgb_weights,
+                threshold=settings.get("halation_threshold"),
             )
         if enabled["bloom"]:
             result = apply_bloom(
@@ -196,10 +206,18 @@ class FilmPipeline:
             return self.render(source, settings, stages, seed, progress)
 
         settings = dict(settings or {})
+        enabled = {**DEFAULT_STAGES, **(stages or {})}
+        trail_halo = (
+            int(np.ceil(float(np.clip(settings.get("light_trails_length", 60.0), 0.0, 240.0))))
+            + 8
+            if enabled["light_trails"]
+            else 0
+        )
         halo = max(
             32,
             int(np.ceil(float(settings.get("halation_radius", 1.0)) * 32.0)),
             int(np.ceil(float(settings.get("bloom_radius", 1.0)) * 20.0)),
+            trail_halo,
             int(np.ceil(float(settings.get("optical_diffusion", 0.0)) * 16.0)),
             int(np.ceil(float(settings.get("grain_size", 1.0)) * 12.0)),
         )

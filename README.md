@@ -28,24 +28,27 @@ The normal application workflow does not contact a network service. RAW support 
 
 ## Use
 
-- Choose **Open Image** or drop a supported photograph onto the preview. Supported raster formats include JPEG, PNG, HEIC/HEIF, TIFF, BMP, and WebP; RAW extensions include DNG, CR2/CR3, NEF, ARW, RAF, ORF, RW2, PEF, and other LibRaw formats.
+- Add one or many supported photographs through **Add / Open Images…** or drag them onto the preview. Supported raster formats include JPEG, PNG, HEIC/HEIF, TIFF, BMP, and WebP; RAW extensions include DNG, CR2/CR3, NEF, ARW, RAF, ORF, RW2, PEF, and other LibRaw formats.
 - Select Liminal 640T or Impossible 640T. The stock selector loads that stock's wavelength, layer, development, grain, dye, halation, paper, and scanner parameters.
-- Adjust controls in the right-hand panel. Preview renders are debounced and run on a worker thread at a reduced resolution; the grain seed stays fixed between updates. Drag the comparison divider to reveal original and processed views. Mouse wheel zooms; middle/right drag pans.
-- Enable or disable processing stages independently. Print simulation is optional. Choose a paper response in Print & Scanner.
+- Add one or many photographs through **Add / Open Images…**, drag one or several files onto the preview, or add from the image queue. The queue remembers source paths, allows multi-selection/removal, and never deletes source photographs.
+- Changing controls creates a fast **Projected Preview**. It applies basic exposure, white-balance, camera, contrast, and saturation display adjustments only; it is not the film simulation. Press **Develop** to run the full selected film pipeline at source resolution and display a result for the current settings.
+- Develop controls are grouped into tabs. Processing stages remain independently switchable. Optional (off by default) optical light trails create sparse directional streaks from isolated bright points, with threshold, strength, length, length variation, ray count, and angle controls. The Camera tab includes illustrative Neutral SLR, Compact CCD, and Cine Digital capture responses; these are not measured camera profiles.
+- **Export Current…** saves the active photo. Queue actions export selected or all queued files to JPEG, PNG, 16-bit TIFF, or 32-bit float TIFF. JPEG quality and numerical CPU thread limit (0 = automatic) are adjustable in Output. Batch export processes files sequentially to bound working memory; originals are never overwritten.
 - Use **Save Preset** and **Load Preset** for portable JSON presets. **Reset to Stock** restores the selected stock defaults.
-- **Export** processes the full image and writes JPEG, PNG, 16-bit TIFF, or 32-bit floating-point TIFF. Standard exports are sRGB-encoded and carry an sRGB ICC profile; float TIFF retains extended highlights. The source file is never overwritten.
 
 Processed JPEG/HEIC/PNG images have already lost some camera/sensor information; loading them cannot recreate RAW data. Raster files with embedded ICC profiles are converted to sRGB before the sRGB transfer curve is decoded. RAW is developed with camera white balance, disabled automatic brightness, 16-bit linear output, then passed to the same linear pipeline.
 
 ## Processing model
 
-`linear RGB -> smooth spectral upsampling -> illumination and three-layer spectral sensitivity -> exposure and toe/shoulder development -> dye-density crossover and grain -> positive transmission -> spatial halation / independent optical bloom -> optional paper -> scanner -> white balance / tint`
+`linear RGB -> selected camera capture response and optics -> smooth spectral upsampling -> illumination and three-layer spectral sensitivity -> exposure and toe/shoulder development -> dye-density crossover and grain -> positive transmission -> optional directional point-source trails / spatial halation / independent optical bloom -> optional paper -> scanner -> white balance / tint`
 
-Camera/lens optics are implemented separately and run before the emulsion. Halation is derived from above-threshold per-layer exposure, multiscale spatial scatter, and layer-to-color weights derived from the same wavelength-mapped sensitivity curves used for exposure. Bloom is a separate highlight-scatter stage. This is a useful, testable computational model, not a claim of chemical or proprietary equivalence.
+Camera capture responses are applied before emulsion exposure and are independent of the later scanner response. Their documented matrices/curves are illustrative choices, not measurements. Halation is derived from above-threshold per-layer exposure, multiscale spatial scatter, and layer-to-color weights derived from the same wavelength-mapped sensitivity curves used for exposure. Optical light trails are an independent optional stage: isolated high-contrast bright points emit thin directional rays, with deterministic per-source length variation. Bloom is a separate broad highlight-scatter stage. The Liminal/Impossible dye matrices and development curves are tunable approximations, not measured stock data.
+
+The interface uses familiar darkroom workflow patterns—separate develop controls, a before/after comparison, and selected-image batch export—also documented in [Adobe Lightroom Classic's Develop module](https://helpx.adobe.com/lightroom-classic/desktop/process-and-develop-photos/develop-module-tools.html), [Adobe's export workflow](https://helpx.adobe.com/lightroom-classic/desktop/export-photos/exporting-photos-basic-workflow.html), and [darktable's export module](https://docs.darktable.org/usermanual/5.8/en/module-reference/utility-modules/shared/export/). These references inform interaction design only. Public AaronFilm descriptions mention RAW-based exposure, development, grain, scanning, and a grain microscope, but do not disclose the proprietary calibrated curves or source implementation; HALOFILM does not claim an exact visual match.
 
 ## Architecture
 
-- `core/`: image loading and color transfer, spectral model, camera optics, emulsion/development, grain, halation, paper, scanner, presets, export, and end-to-end array renderer.
+- `core/`: image loading and color transfer, spectral model, camera capture profiles and optics, emulsion/development, grain, halation, optical light trails, paper, scanner, presets, batch export, fast projection, and end-to-end array renderer.
 - `profiles/`: independent JSON film stock parameter sets.
 - `app/`: PySide6 application shell, theme, and background workers.
 - `ui/`: preview/comparison canvas, stock selector, parameter controls, and file dialogs.
@@ -60,7 +63,7 @@ python -m pip install -r requirements.txt
 python -m pytest -q
 ```
 
-The rendering API is `FilmPipeline.from_stock("impossible_640t").render(linear_rgb, settings, stages, seed=640)`. Full-resolution exports use `render_tiled` with effect-sized overlap and coordinate-stable grain so tile boundaries match a whole-frame render. Input and output arrays use H×W×3 float32 linear-light RGB. See `core/pipeline.py` and the JSON profiles for the configurable model.
+The rendering API is `FilmPipeline.from_stock("impossible_640t").render(linear_rgb, settings, stages, seed=640)`. Full-resolution exports use `render_tiled` with effect-sized overlap and coordinate-stable grain and light-trail variation so tile boundaries match a whole-frame render. Input and output arrays use H×W×3 float32 linear-light RGB. See `core/pipeline.py` and the JSON profiles for the configurable model.
 
 ## Current engineering limits
 

@@ -17,7 +17,12 @@ def test_built_in_profiles_are_independent_spectral_stocks():
 
 def test_custom_preset_round_trip(tmp_path):
     path = tmp_path / "mine.json"
-    preset = {"name": "Mine", "stock": "impossible_640t", "settings": {"grain_intensity": 0.4}, "stages": {"film": True}}
+    preset = {
+        "name": "Mine",
+        "stock": "impossible_640t",
+        "settings": {"grain_intensity": 0.4},
+        "stages": {"film": True, "light_trails": True},
+    }
     save_preset(path, preset)
     assert load_preset(path) == preset
     assert json.loads(path.read_text(encoding="utf-8"))["name"] == "Mine"
@@ -35,7 +40,25 @@ def test_invalid_custom_preset_is_rejected(tmp_path):
 
 def test_default_preset_starts_with_stronger_contrast_and_less_grain():
     path = Path(__file__).resolve().parents[1] / "presets" / "default.json"
-    settings = load_preset(path)["settings"]
+    preset = load_preset(path)
+    settings = preset["settings"]
     assert settings["contrast"] > 1.3
     assert settings["grain_intensity"] <= 0.18
     assert settings["grain_size"] <= 0.5
+    assert preset["stages"]["light_trails"] is False
+
+
+def test_camera_profile_is_preserved_and_validated_in_presets(tmp_path):
+    path = tmp_path / "camera.json"
+    preset = {
+        "stock": "liminal_640t",
+        "settings": {"camera_profile": "cine_digital"},
+        "stages": {"camera": True},
+    }
+    save_preset(path, preset)
+    assert load_preset(path) == preset
+
+    preset["settings"]["camera_profile"] = "unmeasured-camera"
+    save_preset(path, preset)
+    with pytest.raises(ValueError, match="unknown camera profile"):
+        load_preset(path)

@@ -1,4 +1,15 @@
-from PySide6.QtWidgets import QFileDialog
+from PySide6.QtWidgets import (
+    QComboBox,
+    QDialog,
+    QDialogButtonBox,
+    QFileDialog,
+    QFormLayout,
+    QHBoxLayout,
+    QLabel,
+    QLineEdit,
+    QPushButton,
+    QVBoxLayout,
+)
 
 from core.presets import load_preset, save_preset
 
@@ -11,6 +22,16 @@ def choose_image(parent):
         "Photographs (*.jpg *.jpeg *.png *.heic *.heif *.tif *.tiff *.dng *.cr2 *.cr3 *.nef *.arw *.raf *.orf *.rw2 *.pef *.raw);;All files (*)",
     )
     return path
+
+
+def choose_images(parent):
+    paths, _ = QFileDialog.getOpenFileNames(
+        parent,
+        "Add photographs to queue",
+        "",
+        "Photographs (*.jpg *.jpeg *.png *.heic *.heif *.tif *.tiff *.dng *.cr2 *.cr3 *.nef *.arw *.raf *.orf *.rw2 *.pef *.raw);;All files (*)",
+    )
+    return paths
 
 
 def choose_export_path(parent, source_path, stock_name):
@@ -29,6 +50,42 @@ def choose_export_path(parent, source_path, stock_name):
         path += extension
     depth = 32 if "32-bit" in selected_filter else 16
     return path, depth
+
+
+def choose_batch_export_options(parent, default_directory):
+    dialog = QDialog(parent)
+    dialog.setWindowTitle("Batch Export")
+    layout = QVBoxLayout(dialog)
+    form = QFormLayout()
+    directory_row = QHBoxLayout()
+    directory = QLineEdit(str(default_directory))
+    browse = QPushButton("Browse…")
+    directory_row.addWidget(directory, 1)
+    directory_row.addWidget(browse)
+    browse.clicked.connect(
+        lambda: directory.setText(
+            QFileDialog.getExistingDirectory(dialog, "Choose export folder", directory.text())
+            or directory.text()
+        )
+    )
+    format_combo = QComboBox()
+    format_combo.addItems(["JPEG", "PNG", "16-bit TIFF", "32-bit float TIFF"])
+    form.addRow("Destination", directory_row)
+    form.addRow("Format", format_combo)
+    layout.addLayout(form)
+    layout.addWidget(QLabel("Files are written to the selected folder; source files are never modified."))
+    buttons = QDialogButtonBox(
+        QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel
+    )
+    buttons.accepted.connect(dialog.accept)
+    buttons.rejected.connect(dialog.reject)
+    layout.addWidget(buttons)
+    if dialog.exec() != QDialog.DialogCode.Accepted or not directory.text().strip():
+        return None
+    return {
+        "directory": directory.text().strip(),
+        "format": format_combo.currentText(),
+    }
 
 
 def save_custom_preset(parent, preset):

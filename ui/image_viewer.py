@@ -14,7 +14,7 @@ def array_to_qimage(image: np.ndarray) -> QImage:
 
 
 class ImageViewer(QWidget):
-    fileDropped = Signal(str)
+    filesDropped = Signal(list)
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -23,6 +23,7 @@ class ImageViewer(QWidget):
         self.setMouseTracking(True)
         self.original = QImage()
         self.processed = QImage()
+        self.processed_label = "PROCESSED"
         self.divider = 0.5
         self.zoom = 1.0
         self.pan = None
@@ -36,8 +37,16 @@ class ImageViewer(QWidget):
             self.processed = array_to_qimage(processed)
         self.update()
 
-    def set_processed(self, processed):
+    def clear_images(self):
+        self.original = QImage()
+        self.processed = QImage()
+        self.processed_label = "PROCESSED"
+        self.update()
+
+    def set_processed(self, processed, label=None):
         self.processed = QImage() if processed is None else array_to_qimage(processed)
+        if label:
+            self.processed_label = label.upper()
         self.update()
 
     def reset_view(self):
@@ -51,7 +60,7 @@ class ImageViewer(QWidget):
         if self.original.isNull():
             painter.setPen(QColor("#858b98"))
             painter.drawText(self.rect(), Qt.AlignmentFlag.AlignCenter,
-                             "Drop a photograph here  ·  or use Open Image")
+                             "Drop photographs here  ·  or use Add / Open Images")
             return
         source = self.processed if not self.processed.isNull() else self.original
         factor = min(self.width() / source.width(), self.height() / source.height()) * self.zoom
@@ -73,7 +82,7 @@ class ImageViewer(QWidget):
             painter.setPen(QPen(QColor("#f0c46a"), 2))
             painter.drawLine(int(divider_x), int(top), int(divider_x), int(top + target_h))
             painter.setPen(QColor("#f1f1f1"))
-            painter.drawText(int(left + 12), int(top + 24), "PROCESSED")
+            painter.drawText(int(left + 12), int(top + 24), self.processed_label)
             painter.drawText(int(divider_x + 12), int(top + 24), "ORIGINAL")
         painter.setPen(QColor("#aeb3be"))
         painter.drawText(14, self.height() - 12, f"{int(self.zoom * 100)}%  ·  Drag divider to compare")
@@ -122,4 +131,4 @@ class ImageViewer(QWidget):
     def dropEvent(self, event):
         urls = event.mimeData().urls()
         if urls:
-            self.fileDropped.emit(urls[0].toLocalFile())
+            self.filesDropped.emit([url.toLocalFile() for url in urls if url.isLocalFile()])

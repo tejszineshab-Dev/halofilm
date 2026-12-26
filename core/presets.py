@@ -6,9 +6,21 @@ import json
 import math
 from pathlib import Path
 
+from .camera_profiles import CAMERA_PROFILES
+
 ALLOWED_STOCKS = {"liminal_640t", "impossible_640t"}
-ALLOWED_STAGES = {"camera", "film", "grain", "halation", "bloom", "print", "scanner"}
+ALLOWED_STAGES = {
+    "camera",
+    "film",
+    "grain",
+    "halation",
+    "light_trails",
+    "bloom",
+    "print",
+    "scanner",
+}
 ALLOWED_PAPER_STOCKS = {"Kodak Endura inspired", "Neutral"}
+ALLOWED_CAMERA_PROFILES = set(CAMERA_PROFILES)
 
 
 def save_preset(path: str | Path, preset: dict) -> None:
@@ -35,6 +47,9 @@ def load_preset(path: str | Path) -> dict:
         if key == "paper_stock":
             if value not in ALLOWED_PAPER_STOCKS:
                 raise ValueError(f"Preset contains an unknown paper stock: {path}")
+        elif key == "camera_profile":
+            if value not in ALLOWED_CAMERA_PROFILES:
+                raise ValueError(f"Preset contains an unknown camera profile: {path}")
         elif not isinstance(value, (int, float)) or not math.isfinite(value):
             raise ValueError(f"Preset setting '{key}' must be a finite number: {path}")
     return preset
