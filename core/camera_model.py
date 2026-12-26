@@ -5,9 +5,22 @@ from __future__ import annotations
 import numpy as np
 from scipy.ndimage import gaussian_filter, map_coordinates
 
+from .camera_profiles import CAMERA_PROFILES
+
 
 def apply_camera(image: np.ndarray, settings: dict) -> np.ndarray:
     result = np.asarray(image, dtype=np.float32).copy()
+    profile_key = settings.get("camera_profile", "neutral_slr")
+    if profile_key not in CAMERA_PROFILES:
+        raise ValueError(f"Unknown camera capture profile: {profile_key}")
+    profile = CAMERA_PROFILES[profile_key]
+    matrix = np.asarray(profile["matrix"], dtype=np.float32)
+    if profile_key != "neutral_slr":
+        result = np.maximum(np.einsum("...c,dc->...d", result, matrix, optimize=True), 0.0)
+        compression = float(profile["highlight_compression"])
+        if compression:
+            highlights = np.maximum(result - 1.0, 0.0)
+            result = np.minimum(result, 1.0) + highlights / (1.0 + compression * highlights)
     height, width = result.shape[:2]
     origin_y, origin_x = settings.get("_tile_origin", (0, 0))
     full_height, full_width = settings.get("_frame_shape", (height, width))

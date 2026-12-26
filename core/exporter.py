@@ -50,7 +50,7 @@ def export_image(
 
     output = np.round(encoded * 255.0).astype(np.uint8)
     pil_image = Image.fromarray(output, mode="RGB")
-    exif = (metadata or {}).get("exif")
+    exif = (metadata or {}).get("exif") or b""
     if target.suffix.lower() in {".jpg", ".jpeg"}:
         pil_image.save(target, quality=quality, subsampling=0, optimize=True, icc_profile=icc, exif=exif)
     else:

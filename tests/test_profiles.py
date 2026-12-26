@@ -46,3 +46,19 @@ def test_default_preset_starts_with_stronger_contrast_and_less_grain():
     assert settings["grain_intensity"] <= 0.18
     assert settings["grain_size"] <= 0.5
     assert preset["stages"]["light_trails"] is False
+
+
+def test_camera_profile_is_preserved_and_validated_in_presets(tmp_path):
+    path = tmp_path / "camera.json"
+    preset = {
+        "stock": "liminal_640t",
+        "settings": {"camera_profile": "cine_digital"},
+        "stages": {"camera": True},
+    }
+    save_preset(path, preset)
+    assert load_preset(path) == preset
+
+    preset["settings"]["camera_profile"] = "unmeasured-camera"
+    save_preset(path, preset)
+    with pytest.raises(ValueError, match="unknown camera profile"):
+        load_preset(path)
